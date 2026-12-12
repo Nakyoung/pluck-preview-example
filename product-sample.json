@@ -1,0 +1,12 @@
+{
+  "url": "https://dawn-theme-default.myshopify.com/products/thelma-sandal",
+  "title": "Thelma Sandal",
+  "price": "385.00",
+  "currency": "CAD",
+  "jsonLdTypes": [
+    "Organization",
+    "Product",
+    "Thing",
+    "Offer"
+  ]
+}

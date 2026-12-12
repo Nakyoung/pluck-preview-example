@@ -6,14 +6,20 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import urlopen
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="Public HTTPS storefront or product URL")
     parser.add_argument("--quote", action="store_true",
                         help="Inspect the paid endpoint's unsigned x402 challenge and stop.")
     args = parser.parse_args()
-    target = urlsplit(args.url)
-    if target.scheme != "https" or not target.hostname or target.username or target.password:
+    try:
+        target = urlsplit(args.url)
+        valid = (target.scheme == "https" and target.hostname and target.username is None
+                 and target.port != 0)
+    except ValueError:
+        valid = False
+    if not valid:
         parser.error("Use a public HTTPS URL without credentials.")
     path = "x402" if args.quote else "v1"
     endpoint = f"https://plucklive.com/api/{path}/url-markdown?" + urlencode({"url": args.url})
@@ -21,6 +27,8 @@ def main():
         with urlopen(endpoint, timeout=30) as response:
             page = json.load(response)
     except HTTPError as exc:
+        if exc.code == 429:
+            sys.exit("Preview limit reached. Try the offline product-sample.json in the README.")
         if args.quote and exc.code == 402:
             try:
                 with exc:
@@ -43,6 +51,7 @@ def main():
         sys.exit("The preview did not contain page metadata.")
     fields = ("url", "title", "price", "currency", "jsonLdTypes")
     print(json.dumps({key: page.get(key) for key in fields}, indent=2, ensure_ascii=False))
+
 
 if __name__ == "__main__":
     main()
